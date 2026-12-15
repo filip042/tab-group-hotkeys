@@ -15,6 +15,14 @@ browser.commands.onCommand.addListener((command) => {
         switchGroup(false);
     } else if (command === "toggle-group") {
         toggleCurrentGroup();
+    } else if (command === "unload-group") {
+        unloadGroup();
+    } else if (command === "move-group-right") {
+        moveGroup();
+    } else if (command === "move-group-left") {
+        moveGroup(false);
+    } else if (command === "cycle") {
+        openCyclePicker();
     }
 });
 
@@ -44,7 +52,6 @@ async function newTabInGroup() {
 }
 
 async function switchGroup(next = true) {
-    console.log("next group");
     const tab = await getActiveTab();
     const groups = await browser.tabGroups.query({ windowId: tab.windowId });
 
@@ -55,7 +62,7 @@ async function switchGroup(next = true) {
     const tabs = await browser.tabs.query({ windowId: tab.windowId });
 
     const i = groups.findIndex((g) => g.id === tab.groupId);
-    nextIndex = next ? (i + 1) % groups.length : (i - 1 + groups.length) % groups.length;
+    const nextIndex = next ? (i + 1) % groups.length : (i - 1 + groups.length) % groups.length;
     let target = groups[nextIndex];
 
     if (tab.groupId === -1) {
@@ -64,9 +71,7 @@ async function switchGroup(next = true) {
             : (groups.findLast((g) => groupStart(tabs, g.id) < tab.index) ?? groups.at(-1));
     }
 
-    const firstTab = tabs
-        .filter((t) => t.groupId === target.id)
-        .reduce((a, b) => (a.index < b.index ? a : b));
+    const firstTab = firstGroupTab(tabs, target.id);
     await browser.tabs.update(firstTab.id, { active: true });
 }
 
@@ -93,4 +98,77 @@ async function toggleCurrentGroup() {
 
     const group = await browser.tabGroups.get(tab.groupId);
     await browser.tabGroups.update(group.id, { collapsed: !group.collapsed });
+}
+
+async function unloadGroup() {
+    const active = await getActiveTab();
+    const { groupId, windowId } = active;
+    if (groupId === -1) return;
+
+    const tabs = await browser.tabs.query({ windowId });
+
+    const toDiscard = tabs.filter((t) => t.groupId === groupId).map((t) => t.id);
+    const recent = tabs.filter((t) => t.groupId !== groupId).reduce((best, t) => (best === null || t.lastAccessed > best.lastAccessed ? t : best), null);
+
+    if (recent) {
+        await browser.tabs.update(recent.id, { active: true });
+    } else {
+        await browser.tabs.create({ windowId });
+    }
+
+    await browser.tabGroups.update(groupId, { collapsed: true });
+    await browser.tabs.discard(toDiscard);
+}
+
+async function moveGroup(next = true) {
+    const active = await getActiveTab();
+    const { groupId, windowId } = active;
+    if (groupId === -1) {
+        return;
+    }
+
+    const tabs = await browser.tabs.query({ windowId });
+
+    const firstTabIdx = firstGroupTab(tabs, groupId).index;
+    const lastTabIdx = Math.max(
+        ...tabs.filter((t) => t.groupId === groupId).map((t) => t.index)
+    );
+
+    const target = tabs.find((t) => t.index === (next ? lastTabIdx + 1 : firstTabIdx - 1));
+    if (!target || target.pinned) {
+        return;
+    }
+
+    let newGroupIdx;
+    if (next) {
+        const size = target.groupId === -1 ? 1 : tabs.filter((t) => t.groupId === target.groupId).length;
+        newGroupIdx = firstTabIdx + size;
+    } else {
+        newGroupIdx = target.groupId === -1 ? firstTabIdx - 1 : firstGroupTab(tabs, target.groupId).index;
+    }
+
+    await browser.tabGroups.move(groupId, { index: newGroupIdx });
+}
+
+function firstGroupTab(tabs, groupId) {
+    return tabs
+        .filter((t) => t.groupId === groupId)
+        .reduce((a, b) => (a.index < b.index ? a : b))
+}
+
+let cyclePort = null;
+
+browser.runtime.onConnect.addListener((port) => {
+    if (port.name !== "cycle-picker") return;
+    cyclePort = port;
+    port.onDisconnect.addListener(() => { cyclePort = null; });
+});
+
+function openCyclePicker() {
+    if (cyclePort) {
+        cyclePort.postMessage({ type: "advance" });
+        return;
+    }
+    pickerMode = "cycle";
+    browser.action.openPopup().catch(() => { pickerMode = null; });
 }

@@ -3,6 +3,7 @@
     --text: black;
     --button-bg: #e5f2f2;
     --focus: Highlight;
+    --danger: #c9302c;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -10,6 +11,7 @@
         --bg: #131215;
         --text: #e5f2f2;
         --button-bg: #252428;
+        --danger: #f07c78;
     }
 }
 
@@ -48,6 +50,17 @@ button {
 button:focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 1px;
+}
+
+#popup-content button[data-key]::after {
+    content: attr(data-key) / "";
+    float: right;
+    opacity: 0.5;
+    font-size: 0.85em;
+}
+
+#reset-link {
+    color: var(--danger);
 }
 
 button[data-color="blue"]   { --group-color: #4a90e2; }

@@ -1,8 +1,7 @@
 {
-  "description": "Keyboard shortcuts for Firefox tab groups: open new tabs inside a group, move tabs between groups, switch between groups, and collapse or expand them.",
-  "manifest_version": 3,
+  "description": "Keyboard shortcuts for Firefox tab groups: open new tabs inside a group, move tabs between groups, switch between groups (including by most recent), reorder groups, and collapse or unload them.",  "manifest_version": 3,
   "name": "Tab Group Hotkeys",
-  "version": "1.0",
+  "version": "1.1",
   "homepage_url": "https://github.com/filip042/tab-group-hotkeys",
   "icons": {
     "48": "icons/icon.svg"
@@ -33,6 +32,31 @@
     "toggle-group": {
       "suggested_key": { "default": "Ctrl+Alt+O" },
       "description": "Collapse/expand the current tab group"
+    },
+    "unload-group": {
+      "suggested_key": {
+        "default": "Alt+Shift+U",
+        "mac": "MacCtrl+Shift+U"
+      },
+      "description": "Unload all tabs in the current tab group"
+    },
+    "move-group-right": {
+      "suggested_key": {
+        "default": "Alt+Shift+PageDown",
+        "mac": "MacCtrl+Shift+PageDown"
+      },
+      "description": "Move the current tab group to the right"
+    },
+    "move-group-left": {
+      "suggested_key": {
+        "default": "Alt+Shift+PageUp",
+        "mac": "MacCtrl+Shift+PageUp"
+      },
+      "description": "Move the current tab group to the left"
+    },
+    "cycle": {
+      "suggested_key": { "default": "Ctrl+Alt+Q" },
+      "description": "Cycle between groups in order of last visited"
     }
   },
   "browser_specific_settings": {
