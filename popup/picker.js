@@ -100,6 +100,9 @@ async function buildCycle() {
         browser.tabGroups.query({ windowId: browser.windows.WINDOW_ID_CURRENT }),
     ]);
 
+    const active = tabs.find((t) => t.active);
+    const inGroup = active.groupId !== -1;
+
     const byId = new Map(groups.map((g) => [g.id, g]));
     const container = document.querySelector("#popup-content");
 
@@ -123,9 +126,13 @@ async function buildCycle() {
         empty.focus();
     }
 
-    buttons[0]?.classList.add("current");
-    buttons[0]?.setAttribute("aria-current", "true");
-    (buttons[1] ?? buttons[0])?.focus();
+    if (inGroup) {
+        buttons[0]?.classList.add("current");
+        buttons[0]?.setAttribute("aria-current", "true");
+        (buttons[1] ?? buttons[0])?.focus();
+    } else {
+        buttons[0]?.focus();
+    }
 }
 
 function recentTabPerGroup (tabs) {
